@@ -12,6 +12,7 @@ Kalau tidak ada internet, aplikasi memakai 3 sampel bawaan di folder `assets/`.
 - Berkas audio (`mp3/wav/m4a/ogg/...`) tetap diputar sebagai lagu tanpa tampilan video
 - Putar / jeda, lagu/video sebelumnya / berikutnya, baris progres (seek bar)
 - Streaming dari URL raw GitHub; fallback offline berkas sampel di `app/src/main/assets/samples/`
+- **Upload video langsung dari APK**: tombol Upload → pilih MP4 dari galeri → terkirim ke `music/` dan masuk playlist otomatis (pakai token PAT scope `repo` yang disimpan lokal)
 
 ## Teknologi
 
@@ -108,7 +109,19 @@ git commit -m "Tambah lagu lagu-kamu.mp3"
 git push origin main
 ```
 
-4. Buka ulang aplikasi; lagu baru langsung muncul.
+4. Buka ulang aplikasi; lagu/video baru langsung muncul.
+
+## Upload langsung dari dalam APK
+
+1. Buka aplikasi, tekan tombol **Upload Video** di bar atas.
+2. Masukkan Personal Access Token GitHub (scope **`repo`**) sekali; token hanya disimpan lokal di HP (SharedPreferences).
+3. Pilih video MP4 dari galeri (maksimal sekitar 20 MB agar lolos endpoint Contents API GitHub).
+4. Aplikasi mengunggah file ke folder `music/`, menambahkan entri ke `playlist.json`, lalu menyegarkan daftar putar otomatis.
+
+Catatan:
+- Untuk video besar (>20 MB) tetap upload lewat situs GitHub (`Add file → Upload files`).
+- Disarankan format MP4 H.264/AAC agar diputar di semua HP Android.
+- Token boleh dicabut kapan saja di GitHub → Settings → Developer settings → Personal access tokens.
 
 > Catatan: URL raw memakai branch default `main`. Kalau memakai branch lain,
 > ubah konstanta `GITHUB_RAW_BASE` di `MainActivity.java`.

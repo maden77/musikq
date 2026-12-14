@@ -1,20 +1,30 @@
 package com.maden77.musikq;
 
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.AssetFileDescriptor;
+import android.database.Cursor;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
+import android.text.InputType;
+import android.util.Base64;
 import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.MediaController;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.VideoView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -42,10 +52,14 @@ public class MainActivity extends AppCompatActivity {
             "https://raw.githubusercontent.com/maden77/musikq/main/";
     private static final String GITHUB_PLAYLIST = GITHUB_RAW_BASE + "playlist.json";
 
+    private static final int REQ_PICK_VIDEO = 101;
+    private static final long MAX_UPLOAD_BYTES = 20L * 1024 * 1024; // 20 MB aman untuk Contents API
+
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final List<Song> songs = new ArrayList<>();
     private final Handler seekHandler = new Handler(Looper.getMainLooper());
 
+    private SharedPreferences prefs;
     private RecyclerView rvSongs;
     private SongAdapter adapter;
     private TextView tvStatus;
@@ -77,6 +91,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        prefs = getSharedPreferences("musikq", MODE_PRIVATE);
+
         rvSongs = findViewById(R.id.rvSongs);
         tvStatus = findViewById(R.id.tvStatus);
         tvPlayerTitle = findViewById(R.id.tvPlayerTitle);
@@ -84,6 +100,7 @@ public class MainActivity extends AppCompatActivity {
         seekBar = findViewById(R.id.seekProgress);
         videoFrame = findViewById(R.id.videoFrame);
         videoView = findViewById(R.id.videoView);
+        Button btnUpload = findViewById(R.id.btnUpload);
         ImageButton ibPrev = findViewById(R.id.ibPrev);
         ImageButton ibNext = findViewById(R.id.ibNext);
 
@@ -94,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
         ibPlay.setOnClickListener(v -> togglePlayPause());
         ibPrev.setOnClickListener(v -> playRelative(-1));
         ibNext.setOnClickListener(v -> playRelative(1));
+        btnUpload.setOnClickListener(v -> pickVideo());
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -257,6 +275,129 @@ public class MainActivity extends AppCompatActivity {
         return out.getAbsolutePath();
     }
 
+    // ===================== FITUR UPLOAD VIDEO =====================
+
+    private void pickVideo() {
+        String token = prefs.getString("gh_token", "");
+        if (token.isEmpty()) {
+            askTokenThen(this::openPicker);
+            return;
+        }
+        openPicker();
+    }
+
+    private void openPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.setType("video/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            startActivityForResult(intent, REQ_PICK_VIDEO);
+        } catch (Exception e) {
+            Toast.makeText(this, "Tidak ada aplikasi pemilih video", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void askTokenThen(Runnable next) {
+        EditText et = new EditText(this);
+        et.setHint("ghp_... atau github_pat_...");
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this)
+                .setTitle("Token GitHub (scope repo)")
+                .setMessage("Masukkan Personal Access Token akun maden77. Token hanya disimpan di HP ini, tidak dibagikan.")
+                .setView(et)
+                .setPositiveButton("Simpan & pilih video", (d, w) -> {
+                    String t = et.getText().toString().trim();
+                    if (t.isEmpty()) {
+                        Toast.makeText(this, "Token kosong", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    prefs.edit().putString("gh_token", t).apply();
+                    next.run();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_VIDEO && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            uploadVideo(data.getData());
+        }
+    }
+
+    private void uploadVideo(Uri uri) {
+        tvStatus.setVisibility(View.VISIBLE);
+        tvStatus.setText("Menyiapkan upload…");
+        io.execute(() -> {
+            String error = null;
+            String uploadedName = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException("Tidak bisa membuka file video");
+                byte[] bytes = readBytes(in);
+                if (bytes.length > MAX_UPLOAD_BYTES) {
+                    throw new IOException("File lebih dari 20 MB (batas GitHub API untuk upload); ringkas dulu.");
+                }
+                String display = queryDisplayName(uri);
+                String title = display.replaceAll("\\.[^.]+$", "").replace('_', ' ').trim();
+                String name = sanitizeName(display);
+                String token = prefs.getString("gh_token", "");
+                String b64 = Base64.encodeToString(bytes, Base64.NO_WRAP);
+
+                try {
+                    GitHubUploader.putFile("music/" + name, "Upload video " + name, b64, token, null);
+                } catch (IOException e) {
+                    // 422 = nama sudah ada; pakai suffix waktu
+                    if (e.getMessage() != null && e.getMessage().contains("HTTP 422")) {
+                        name = name.replaceAll("\\.mp4$", "") + "-" + System.currentTimeMillis() + ".mp4";
+                        GitHubUploader.putFile("music/" + name, "Upload video " + name, b64, token, null);
+                    } else {
+                        throw e;
+                    }
+                }
+
+                String url = GITHUB_RAW_BASE + "music/" + name;
+                GitHubUploader.addToPlaylist(token, title, "upload", url);
+                uploadedName = name;
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            String finalError = error;
+            String finalName = uploadedName;
+            runOnUiThread(() -> {
+                tvStatus.setVisibility(View.GONE);
+                if (finalError != null) {
+                    Toast.makeText(MainActivity.this, "Gagal upload: " + finalError, Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(MainActivity.this, "Sukses upload: " + finalName, Toast.LENGTH_LONG).show();
+                    loadPlaylist();
+                }
+            });
+        });
+    }
+
+    private String queryDisplayName(Uri uri) {
+        String name = "video.mp4";
+        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (i >= 0 && c.getString(i) != null) name = c.getString(i);
+            }
+        } catch (Exception ignored) { }
+        return name;
+    }
+
+    private String sanitizeName(String display) {
+        String n = display.toLowerCase().trim()
+                .replaceAll("[^a-z0-9._-]", "-")
+                .replaceAll("-+", "-");
+        if (!n.endsWith(".mp4")) n += ".mp4";
+        return n;
+    }
+
+    // ===================== AKHIR FITUR UPLOAD =====================
+
     private void updatePlayButton(boolean playing) {
         ibPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
     }
@@ -341,12 +482,16 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private String readAll(InputStream in) throws IOException {
+    private byte[] readBytes(InputStream in) throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[4096];
         int n;
         while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
-        return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        return bos.toByteArray();
+    }
+
+    private String readAll(InputStream in) throws IOException {
+        return new String(readBytes(in), StandardCharsets.UTF_8);
     }
 
     @Override
