@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#6C63FF</color>
-    <color name="brand_dark">#4F46E5</color>
+    <color name="yt_red">#FF0000</color>
+    <color name="yt_red_dark">#CC0000</color>
+    <color name="yt_bg">#0F0F0F</color>
+    <color name="yt_surface">#272727</color>
+    <color name="yt_player">#181818</color>
+    <color name="yt_thumb">#3D3D3D</color>
+    <color name="yt_divider">#2A2A2A</color>
     <color name="white">#FFFFFF</color>
-    <color name="bg">#F4F4FB</color>
-    <color name="text_primary">#1E1B4B</color>
-    <color name="text_secondary">#6B7280</color>
-    <color name="player_bar">#FFFFFF</color>
+    <color name="bg">#0F0F0F</color>
+    <color name="brand">#FF0000</color>
+    <color name="brand_dark">#CC0000</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#AAAAAA</color>
+    <color name="player_bar">#181818</color>
 </resources>
