@@ -41,7 +41,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -420,34 +422,45 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Ambil playlist.json dari GitHub; kalau gagal, pakai salinan di assets. */
+    /**
+     * Muat playlist utama, lalu semua playlist lain yang didaftarkan di field
+     * "sources" (URL raw repo lain). Lagu digabung dan dihapus duplikatnya.
+     */
     private void loadPlaylist() {
         tvStatus.setVisibility(View.VISIBLE);
         tvStatus.setText(R.string.loading);
         io.execute(() -> {
             List<Song> result = new ArrayList<>();
-            String json = null;
+            Set<String> seen = new HashSet<>();
+            int sourceCount = 0;
+
+            String primary = null;
             try {
-                json = httpGet(GITHUB_PLAYLIST);
+                primary = httpGet(GITHUB_PLAYLIST);
             } catch (Exception ignored) { }
-            if (json == null) {
+            if (primary == null) {
                 try (InputStream in = getAssets().open("playlist.json")) {
-                    json = readAll(in);
+                    primary = readAll(in);
                 } catch (Exception ignored) { }
             }
-            if (json != null) {
+            if (primary != null) {
+                sourceCount += addSongs(result, seen, primary);
                 try {
-                    JSONObject root = new JSONObject(json);
-                    JSONArray arr = root.getJSONArray("songs");
-                    for (int i = 0; i < arr.length(); i++) {
-                        JSONObject o = arr.getJSONObject(i);
-                        result.add(new Song(
-                                o.optString("title", "Tanpa Judul"),
-                                o.optString("artist", "musikq"),
-                                o.optString("url", "")
-                        ));
+                    JSONObject root = new JSONObject(primary);
+                    JSONArray sources = root.optJSONArray("sources");
+                    if (sources != null) {
+                        for (int i = 0; i < sources.length(); i++) {
+                            String srcUrl = sources.optString(i, "");
+                            if (srcUrl.isEmpty()) continue;
+                            try {
+                                sourceCount += addSongs(result, seen, httpGet(srcUrl));
+                            } catch (Exception ignored) { }
+                        }
                     }
                 } catch (Exception ignored) { }
             }
+
+            final int totalSources = sourceCount;
             runOnUiThread(() -> {
                 songs.clear();
                 songs.addAll(result);
@@ -457,9 +470,35 @@ public class MainActivity extends AppCompatActivity {
                 } else {
                     tvStatus.setVisibility(View.GONE);
                     tvPlayerTitle.setText(R.string.now_playing);
+                    Toast.makeText(MainActivity.this,
+                            result.size() + " lagu dari " + totalSources + " sumber",
+                            Toast.LENGTH_SHORT).show();
                 }
             });
         });
+    }
+
+    /** Tambahkan lagu dari satu berkas playlist.json; kembalikan 1 bila valid. */
+    private int addSongs(List<Song> out, Set<String> seen, String json) {
+        try {
+            JSONObject root = new JSONObject(json);
+            JSONArray arr = root.optJSONArray("songs");
+            if (arr == null) return 0;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                String url = o.optString("url", "");
+                if (url.isEmpty() || seen.contains(url)) continue;
+                seen.add(url);
+                out.add(new Song(
+                        o.optString("title", "Tanpa Judul"),
+                        o.optString("artist", "musikq"),
+                        url
+                ));
+            }
+            return 1;
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private String httpGet(String urlStr) throws IOException {

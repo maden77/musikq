@@ -123,6 +123,24 @@ Catatan:
 - Disarankan format MP4 H.264/AAC agar diputar di semua HP Android.
 - Token boleh dicabut kapan saja di GitHub → Settings → Developer settings → Personal access tokens.
 
+## Menggabungkan beberapa repo musik (mis. 10 repo sekaligus)
+
+Aplikasi bisa memutar lagu/video dari banyak repo sekaligus tanpa memindahkan berkas. Tiap repo lain cukup punya `playlist.json` sendiri dengan format yang sama.
+
+1. Buka `playlist.json` repo ini.
+2. Isi field `sources` dengan URL raw playlist repo lain:
+
+```json
+"sources": [
+  "https://raw.githubusercontent.com/USER1/repo-a/main/playlist.json",
+  "https://raw.githubusercontent.com/USER2/repo-b/main/playlist.json"
+]
+```
+
+3. Commit & push. Buka aplikasi: semua lagu dari semua sumber digabung otomatis, duplikat URL dihilangkan, dan jumlah sumber ditampilkan sebentar di layar.
+
+Syarat repo sumber: **public**, berisi `playlist.json`, dan tiap entri punya `url` berupa link raw berkas musik/video.
+
 > Catatan: URL raw memakai branch default `main`. Kalau memakai branch lain,
 > ubah konstanta `GITHUB_RAW_BASE` di `MainActivity.java`.
 
