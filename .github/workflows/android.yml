@@ -20,13 +20,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install platform 34 dan build-tools 34.0.0
+      - name: Install Android SDK platform 34 + build-tools
         run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
           yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build debug APK
         run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace --no-daemon
