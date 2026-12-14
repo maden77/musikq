@@ -3,7 +3,7 @@
 Aplikasi pemutar musik Android berbahasa **Java**. Lagu dan daftar putar
 disimpan langsung di dalam repo GitHub ini (`maden77/musikq`); aplikasi
 mengambil `playlist.json` dan berkas audio dari URL `raw.githubusercontent.com`.
-Kalau tidak ada internet, aplikasi memakai 3 sampel bawaan di folder `assets/`.
+Kalau tidak ada internet, aplikasi memakai 1 sampel video bawaan di folder `assets/`.
 
 ## Fitur
 
@@ -27,23 +27,22 @@ Kalau tidak ada internet, aplikasi memakai 3 sampel bawaan di folder `assets/`.
 ```
 musikq/
 ├── playlist.json                 # daftar lagu yang diambil aplikasi dari GitHub
-├── music/                        # berkas lagu yang DISIMPAN DI GITHUB
-│   ├── nada-c.wav
-│   ├── nada-e.wav
-│   └── nada-g.wav
+├── music/                        # video/lagu yang DISIMPAN DI GITHUB (mp4)
+│   ├── safira-inema-....mp4
+│   └── rasah-bali-lavora.mp4
 ├── app/
 │   ├── build.gradle
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── assets/
 │       │   ├── playlist.json     # cadangan offline
-│       │   └── samples/          # lagu cadangan offline
+│       │   └── samples/         # video cadangan offline
 │       ├── java/com/maden77/musikq/
 │       │   ├── MainActivity.java
+│       │   ├── GitHubUploader.java
 │       │   ├── Song.java
 │       │   └── SongAdapter.java
 │       └── res/                  # layout, drawable, tema, warna
-├── tools/gen_samples.py          # pembuat sampel WAV (opsional)
 └── README.md
 ```
 
