@@ -1,0 +1,19 @@
+{
+  "songs": [
+    {
+      "title": "Nada C - Do (offline)",
+      "artist": "musikq",
+      "url": "asset://samples/nada-c.wav"
+    },
+    {
+      "title": "Nada E - Mi (offline)",
+      "artist": "musikq",
+      "url": "asset://samples/nada-e.wav"
+    },
+    {
+      "title": "Nada G - Sol (offline)",
+      "artist": "musikq",
+      "url": "asset://samples/nada-g.wav"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">musikq</string>
+    <string name="empty_playlist">Daftar lagu kosong. Cek koneksi internet atau playlist.json di GitHub.</string>
+    <string name="loading">Memuat daftar lagu dari GitHub…</string>
+    <string name="now_playing">Belum ada lagu diputar</string>
+</resources>
