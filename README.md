@@ -7,10 +7,11 @@ Kalau tidak ada internet, aplikasi memakai 3 sampel bawaan di folder `assets/`.
 
 ## Fitur
 
-- Daftar lagu (RecyclerView) yang dimuat ulang dari GitHub setiap aplikasi dibuka
-- Putar / jeda, lagu sebelumnya / berikutnya, baris progres (seek bar)
-- Streaming audio dari URL raw GitHub (mendukung mp3, wav, m4a, ogg, dll. yang didukung Android)
-- Fallback offline: sampel nada di `app/src/main/assets/samples/`
+- Daftar lagu/video (RecyclerView) yang dimuat ulang dari GitHub setiap aplikasi dibuka
+- **Pemutar video musik (VideoView)** untuk berkas `mp4/webm/mov/mkv/m4v`: tampil gambar + suara
+- Berkas audio (`mp3/wav/m4a/ogg/...`) tetap diputar sebagai lagu tanpa tampilan video
+- Putar / jeda, lagu/video sebelumnya / berikutnya, baris progres (seek bar)
+- Streaming dari URL raw GitHub; fallback offline berkas sampel di `app/src/main/assets/samples/`
 
 ## Teknologi
 
@@ -86,16 +87,16 @@ git push https://<TOKEN_KAMU>@github.com/maden77/musikq.git main
 Setelah ter-push, buka aplikasi → daftar lagu otomatis diambil dari
 `https://raw.githubusercontent.com/maden77/musikq/main/playlist.json`.
 
-## Cara menambah lagu
+## Cara menambah lagu / video musik
 
-1. Salin berkas lagu ke folder `music/`, misalnya `music/lagu-kamu.mp3`.
-2. Edit `playlist.json`, tambahkan satu entri:
+1. Salin berkas ke folder `music/` — audio mis. `music/lagu-kamu.mp3`, video mis. `music/klip-kamu.mp4` (nama tanpa spasi).
+2. Edit `playlist.json`, tambahkan satu entri (video otomatis tampil di layar, audio diputar sebagai lagu):
 
 ```json
 {
-  "title": "Judul Lagu",
+  "title": "Judul Lagu / Video",
   "artist": "Nama Penyanyi",
-  "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/lagu-kamu.mp3"
+  "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/klip-kamu.mp4"
 }
 ```
 

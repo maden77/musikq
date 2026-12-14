@@ -1,6 +1,11 @@
 {
   "songs": [
     {
+      "title": "Contoh Video Musik (offline)",
+      "artist": "musikq",
+      "url": "asset://samples/sample-video.mp4"
+    },
+    {
       "title": "Nada C - Do (offline)",
       "artist": "musikq",
       "url": "asset://samples/nada-c.wav"

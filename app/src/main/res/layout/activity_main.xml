@@ -48,6 +48,20 @@
         android:paddingTop="8dp"
         android:clipToPadding="false" />
 
+    <FrameLayout
+        android:id="@+id/videoFrame"
+        android:layout_width="match_parent"
+        android:layout_height="210dp"
+        android:background="#000000"
+        android:visibility="gone">
+
+        <VideoView
+            android:id="@+id/videoView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center" />
+    </FrameLayout>
+
     <SeekBar
         android:id="@+id/seekProgress"
         android:layout_width="match_parent"
