@@ -1,6 +1,9 @@
 {
   "source": "https://github.com/maden77/musikq",
-  "sources": [],
+  "sources": [
+    "https://raw.githubusercontent.com/maden77/musikq01/main/playlist.json",
+    "https://raw.githubusercontent.com/maden77/musikq02/main/playlist.json"
+  ],
   "songs": [
     {
       "title": "Safira Inema - Sarining Kartika (Official Music Video)",
