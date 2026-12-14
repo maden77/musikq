@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
 jobs:
   build:
     name: assembleDebug APK
@@ -22,8 +26,10 @@ jobs:
 
       - name: Install Android SDK platform 34 + build-tools
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SM=$(command -v sdkmanager || true)
+          if [ -z "$SM" ]; then SM=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager; fi
+          yes | "$SM" --licenses || true
+          "$SM" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build debug APK
         run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace --no-daemon
