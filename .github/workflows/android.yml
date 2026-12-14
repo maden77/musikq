@@ -10,6 +10,9 @@ env:
   ANDROID_HOME: /usr/local/lib/android/sdk
   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: assembleDebug APK
@@ -40,3 +43,15 @@ jobs:
           name: musikq-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+      - name: Salin APK dengan nama tetap
+        run: cp app/build/outputs/apk/debug/app-debug.apk MusikQ-latest.apk
+
+      - name: Publish ke Release "latest" (link unduh tetap)
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Build musikq ${{ github.sha }}
+          overwrite_files: true
+          files: MusikQ-latest.apk

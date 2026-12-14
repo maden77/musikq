@@ -88,16 +88,20 @@ final class GitHubUploader {
                 StandardCharsets.UTF_8);
 
         JSONObject root = new JSONObject(content);
-        JSONArray songs = root.optJSONArray("songs");
-        if (songs == null) {
-            songs = new JSONArray();
-            root.put("songs", songs);
-        }
+        JSONArray old = root.optJSONArray("songs");
+
         JSONObject entry = new JSONObject();
         entry.put("title", title);
         entry.put("artist", artist);
         entry.put("url", url);
-        songs.put(0, entry);
+
+        // Susun ulang: entri baru di depan, entri lama tetap di belakang (jangan digantikan)
+        JSONArray next = new JSONArray();
+        next.put(entry);
+        if (old != null) {
+            for (int i = 0; i < old.length(); i++) next.put(old.get(i));
+        }
+        root.put("songs", next);
 
         String newContent = Base64.encodeToString(
                 root.toString(2).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);

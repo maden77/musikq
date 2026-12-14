@@ -1,25 +1,30 @@
 {
-  "source": "https:\/\/github.com\/maden77\/musikq",
+  "source": "https://github.com/maden77/musikq",
   "songs": [
     {
-      "title": "Safira Inema - Sarining Kartika (Official Music Video) Mulat kadyo bethari, Linungguh ing padmasari",
+      "title": "Safira Inema - Sarining Kartika (Official Music Video)",
       "artist": "upload",
-      "url": "https:\/\/raw.githubusercontent.com\/maden77\/musikq\/main\/music\/safira-inema-sarining-kartika-official-music-video-mulat-kadyo-bethari-linungguh-ing-padmasari.mp4"
+      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/safira-inema-sarining-kartika-official-music-video-mulat-kadyo-bethari-linungguh-ing-padmasari.mp4"
+    },
+    {
+      "title": "Rasah Bali - Lavora Official Ft Ena Vika",
+      "artist": "Lavora Ft Ena Vika",
+      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/rasah-bali-lavora.mp4"
     },
     {
       "title": "Nada C - Do",
       "artist": "musikq",
-      "url": "https:\/\/raw.githubusercontent.com\/maden77\/musikq\/main\/music\/nada-c.wav"
+      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/nada-c.wav"
     },
     {
       "title": "Nada E - Mi",
       "artist": "musikq",
-      "url": "https:\/\/raw.githubusercontent.com\/maden77\/musikq\/main\/music\/nada-e.wav"
+      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/nada-e.wav"
     },
     {
       "title": "Nada G - Sol",
       "artist": "musikq",
-      "url": "https:\/\/raw.githubusercontent.com\/maden77\/musikq\/main\/music\/nada-g.wav"
+      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/nada-g.wav"
     }
   ]
 }
