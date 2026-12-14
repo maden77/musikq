@@ -2,6 +2,11 @@
   "source": "https://github.com/maden77/musikq",
   "songs": [
     {
+      "title": "Rasah Bali - Lavora Official Ft Ena Vika",
+      "artist": "Lavora Ft Ena Vika",
+      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/rasah-bali-lavora.webm"
+    },
+    {
       "title": "Nada C - Do",
       "artist": "musikq",
       "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/nada-c.wav"
