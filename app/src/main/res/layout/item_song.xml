@@ -63,4 +63,14 @@
             android:textSize="11sp"
             android:singleLine="true" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnDelete"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_delete"
+        android:scaleType="centerInside"
+        android:contentDescription="hapus video" />
 </LinearLayout>

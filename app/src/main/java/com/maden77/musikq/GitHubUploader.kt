@@ -97,6 +97,64 @@ object GitHubUploader {
         putFile(repo, "playlist.json", "Tambah: $title", newContent, token, sha)
     }
 
+    /** Hapus berkas dari repo utama lewat Contents API DELETE. */
+    @Throws(IOException::class)
+    fun deleteFile(repo: String, path: String, message: String, token: String, sha: String) {
+        var c: HttpURLConnection? = null
+        try {
+            val body = JSONObject()
+                .put("message", message)
+                .put("sha", sha)
+                .put("branch", "main")
+
+            c = (URL(api(repo) + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                setRequestProperty("Authorization", "token $token")
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("Content-Type", "application/json")
+                connectTimeout = 10000
+                readTimeout = 30000
+                doOutput = true
+            }
+            c.outputStream.write(body.toString().toByteArray(StandardCharsets.UTF_8))
+
+            val code = c.responseCode
+            val resp = readStream(if (code < 400) c.inputStream else c.errorStream)
+            if (code != 200 && code != 201) throw IOException("GitHub HTTP $code : ${truncate(resp)}")
+        } finally {
+            c?.disconnect()
+        }
+    }
+
+    /** Buang entri yang url-nya sama dari playlist.json repo; bila tidak ada, tidak menulis ulang. */
+    @Throws(Exception::class)
+    fun removeFromPlaylist(repo: String, token: String, urlToRemove: String) {
+        val file = getFile(repo, "playlist.json", token)
+        val sha = file.getString("sha")
+        val content = String(
+            Base64.decode(file.getString("content").replace("\\s".toRegex(), ""), Base64.DEFAULT),
+            StandardCharsets.UTF_8
+        )
+        val root = JSONObject(content)
+        val old = root.optJSONArray("songs") ?: JSONArray()
+        val next = JSONArray()
+        var found = false
+        for (i in 0 until old.length()) {
+            val entry = old.getJSONObject(i)
+            if (entry.optString("url", "") == urlToRemove) {
+                found = true
+                continue
+            }
+            next.put(entry)
+        }
+        if (!found) return
+        root.put("songs", next)
+        val newContent = Base64.encodeToString(
+            root.toString(2).toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP
+        )
+        putFile(repo, "playlist.json", "Hapus entri: $urlToRemove", newContent, token, sha)
+    }
+
     private fun readStream(inp: InputStream?): String {
         if (inp == null) return ""
         val bos = ByteArrayOutputStream()

@@ -98,7 +98,11 @@ class MainActivity : AppCompatActivity() {
         val ibNext = findViewById<ImageButton>(R.id.ibNext)
 
         rvSongs.layoutManager = LinearLayoutManager(this)
-        adapter = SongAdapter(songs) { pos -> onSongClicked(pos) }
+        adapter = SongAdapter(
+            songs,
+            onClick = { pos -> onSongClicked(pos) },
+            onDelete = { pos -> askDeleteVideo(pos) }
+        )
         rvSongs.adapter = adapter
 
         ibPlay.setOnClickListener { togglePlayPause() }
@@ -385,6 +389,65 @@ class MainActivity : AppCompatActivity() {
             .replace(Regex("-+"), "-")
         if (!n.endsWith(".mp4")) n += ".mp4"
         return n
+    }
+
+    // ===================== FITUR HAPUS VIDEO =====================
+
+    private fun askDeleteVideo(position: Int) {
+        val song = songs[position]
+        if (song.url.startsWith("asset://")) {
+            Toast.makeText(this, "Lagu bawaan aplikasi tidak bisa dihapus", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val repo = repoFromUrl(song.url)
+        if (repo == null) {
+            Toast.makeText(this, "Alamat video tidak dikenali", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val token = prefs.getString("gh_token", "") ?: ""
+        if (token.isEmpty()) {
+            askTokenThen { doDeleteVideo(repo, song) }
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Hapus video ini?")
+            .setMessage("\"${song.title}\" akan dihapus dari repo $repo: file video dan entri di playlist.")
+            .setPositiveButton("Hapus") { _, _ -> doDeleteVideo(repo, song) }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun doDeleteVideo(repo: String, song: Song) {
+        tvStatus.visibility = View.VISIBLE
+        tvStatus.setText(R.string.loading)
+        io.execute {
+            var error: String? = null
+            try {
+                val token = prefs.getString("gh_token", "") ?: ""
+                val name = song.url.substringAfterLast('/')
+                val meta = GitHubUploader.getFile(repo, "music/$name", token)
+                GitHubUploader.deleteFile(repo, "music/$name", "Hapus: $name", token, meta.getString("sha"))
+                GitHubUploader.removeFromPlaylist(repo, token, song.url)
+            } catch (e: Exception) {
+                error = e.message ?: e.toString()
+            }
+            val finalError = error
+            runOnUiThread {
+                tvStatus.visibility = View.GONE
+                if (finalError != null) {
+                    Toast.makeText(this, "Gagal hapus: $finalError", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Dihapus dari $repo", Toast.LENGTH_SHORT).show()
+                    loadPlaylist()
+                }
+            }
+        }
+    }
+
+    /** Ambil nama repo dari URL raw GitHub, mis. musikq01. */
+    private fun repoFromUrl(url: String): String? {
+        val m = Regex("raw\\.githubusercontent\\.com/maden77/([^/]+)/").find(url)
+        return m?.groupValues?.get(1)
     }
 
     // ===================== AKHIR FITUR UPLOAD =====================
