@@ -40,16 +40,13 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val GITHUB_RAW_BASE = "https://raw.githubusercontent.com/maden77/musikq/main/"
-        private const val GITHUB_PLAYLIST = GITHUB_RAW_BASE + "playlist.json"
         private const val REQ_PICK_VIDEO = 101
         private const val MAX_UPLOAD_BYTES = 20L * 1024 * 1024
-        const val REPO_DEFAULT = "musikq"
         val REPO_CHOICES = listOf("musikq", "musikq01", "musikq02")
     }
 
     private val targetRepo: String
-        get() = prefs.getString("gh_repo", REPO_DEFAULT) ?: REPO_DEFAULT
+        get() = prefs.getString("gh_repo", AppConfig.REPO) ?: AppConfig.REPO
 
     private val io = Executors.newSingleThreadExecutor()
     private val songs = mutableListOf<Song>()
@@ -482,20 +479,22 @@ class MainActivity : AppCompatActivity() {
             val seen = HashSet<String>()
             var sourceCount = 0
 
-            var primary: String? = try { httpGet(GITHUB_PLAYLIST) } catch (_: Exception) { null }
+            var primary: String? = try { httpGet(AppConfig.playlistUrl) } catch (_: Exception) { null }
             if (primary == null) {
                 try { assets.open("playlist.json").use { primary = readAll(it) } } catch (_: Exception) {}
             }
             if (primary != null) {
                 sourceCount += addSongs(result, seen, primary!!)
+                val sourceUrls = mutableListOf<String>()
                 try {
-                    val sources = JSONObject(primary!!).optJSONArray("sources")
-                    if (sources != null) for (i in 0 until sources.length()) {
-                        val srcUrl = sources.optString(i, "")
-                        if (srcUrl.isEmpty()) continue
-                        try { sourceCount += addSongs(result, seen, httpGet(srcUrl)) } catch (_: Exception) {}
-                    }
+                    val arr = JSONObject(primary!!).optJSONArray("sources")
+                    if (arr != null) for (i in 0 until arr.length()) sourceUrls.add(arr.optString(i, ""))
                 } catch (_: Exception) {}
+                if (sourceUrls.isEmpty()) sourceUrls.addAll(AppConfig.allPlaylistUrls)
+                for (srcUrl in sourceUrls) {
+                    if (srcUrl.isEmpty()) continue
+                    try { sourceCount += addSongs(result, seen, httpGet(srcUrl)) } catch (_: Exception) {}
+                }
             }
             val totalSources = sourceCount
             runOnUiThread {
