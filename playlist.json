@@ -1,19 +1,24 @@
 {
-  "source": "https://github.com/maden77/musikq",
+  "source": "https:\/\/github.com\/maden77\/musikq",
   "sources": [
-    "https://raw.githubusercontent.com/maden77/musikq01/main/playlist.json",
-    "https://raw.githubusercontent.com/maden77/musikq02/main/playlist.json"
+    "https:\/\/raw.githubusercontent.com\/maden77\/musikq01\/main\/playlist.json",
+    "https:\/\/raw.githubusercontent.com\/maden77\/musikq02\/main\/playlist.json"
   ],
   "songs": [
     {
+      "title": "Kusuma Wijaya",
+      "artist": "upload",
+      "url": "https:\/\/raw.githubusercontent.com\/maden77\/musikq\/main\/music\/kusuma-wijaya.webm.mp4"
+    },
+    {
       "title": "Safira Inema - Sarining Kartika (Official Music Video)",
       "artist": "upload",
-      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/safira-inema-sarining-kartika-official-music-video-mulat-kadyo-bethari-linungguh-ing-padmasari.mp4"
+      "url": "https:\/\/raw.githubusercontent.com\/maden77\/musikq\/main\/music\/safira-inema-sarining-kartika-official-music-video-mulat-kadyo-bethari-linungguh-ing-padmasari.mp4"
     },
     {
       "title": "Rasah Bali - Lavora Official Ft Ena Vika",
       "artist": "Lavora Ft Ena Vika",
-      "url": "https://raw.githubusercontent.com/maden77/musikq/main/music/rasah-bali-lavora.mp4"
+      "url": "https:\/\/raw.githubusercontent.com\/maden77\/musikq\/main\/music\/rasah-bali-lavora.mp4"
     }
   ]
 }
