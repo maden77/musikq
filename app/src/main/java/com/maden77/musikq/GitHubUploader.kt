@@ -12,14 +12,15 @@ import java.nio.charset.StandardCharsets
 
 /**
  * GitHub Contents API: upload file dan perbarui playlist.json.
- * Dipakai fitur upload video dari dalam aplikasi.
+ * Parameter repo menentukan tujuan: musikq / musikq01 / musikq02.
  */
 object GitHubUploader {
 
-    private const val API = "https://api.github.com/repos/maden77/musikq/contents/"
+    private fun api(repo: String): String =
+        "https://api.github.com/repos/maden77/$repo/contents/"
 
     @Throws(IOException::class)
-    fun putFile(path: String, message: String, base64: String, token: String, sha: String?): String {
+    fun putFile(repo: String, path: String, message: String, base64: String, token: String, sha: String?): String {
         var c: HttpURLConnection? = null
         try {
             val body = JSONObject()
@@ -27,7 +28,7 @@ object GitHubUploader {
             body.put("content", base64)
             if (!sha.isNullOrEmpty()) body.put("sha", sha)
 
-            c = (URL(API + path).openConnection() as HttpURLConnection).apply {
+            c = (URL(api(repo) + path).openConnection() as HttpURLConnection).apply {
                 requestMethod = "PUT"
                 setRequestProperty("Authorization", "token $token")
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -48,10 +49,10 @@ object GitHubUploader {
     }
 
     @Throws(IOException::class)
-    fun getFile(path: String, token: String): JSONObject {
+    fun getFile(repo: String, path: String, token: String): JSONObject {
         var c: HttpURLConnection? = null
         try {
-            c = (URL(API + path).openConnection() as HttpURLConnection).apply {
+            c = (URL(api(repo) + path).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 setRequestProperty("Authorization", "token $token")
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -69,8 +70,8 @@ object GitHubUploader {
 
     /** Entri baru disisipkan di depan; entri lama tetap ada (bukan menggantikan). */
     @Throws(Exception::class)
-    fun addToPlaylist(token: String, title: String, artist: String, url: String) {
-        val file = getFile("playlist.json", token)
+    fun addToPlaylist(repo: String, token: String, title: String, artist: String, url: String) {
+        val file = getFile(repo, "playlist.json", token)
         val sha = file.getString("sha")
         val content = String(
             Base64.decode(file.getString("content").replace("\\s".toRegex(), ""), Base64.DEFAULT),
@@ -93,7 +94,7 @@ object GitHubUploader {
         val newContent = Base64.encodeToString(
             root.toString(2).toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP
         )
-        putFile("playlist.json", "Tambah: $title", newContent, token, sha)
+        putFile(repo, "playlist.json", "Tambah: $title", newContent, token, sha)
     }
 
     private fun readStream(inp: InputStream?): String {

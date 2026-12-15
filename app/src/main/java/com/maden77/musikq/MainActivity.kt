@@ -44,7 +44,12 @@ class MainActivity : AppCompatActivity() {
         private const val GITHUB_PLAYLIST = GITHUB_RAW_BASE + "playlist.json"
         private const val REQ_PICK_VIDEO = 101
         private const val MAX_UPLOAD_BYTES = 20L * 1024 * 1024
+        const val REPO_DEFAULT = "musikq"
+        val REPO_CHOICES = listOf("musikq", "musikq01", "musikq02")
     }
+
+    private val targetRepo: String
+        get() = prefs.getString("gh_repo", REPO_DEFAULT) ?: REPO_DEFAULT
 
     private val io = Executors.newSingleThreadExecutor()
     private val songs = mutableListOf<Song>()
@@ -88,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         videoFrame = findViewById(R.id.videoFrame)
         videoView = findViewById(R.id.videoView)
         val btnUpload = findViewById<Button>(R.id.btnUpload)
+        refreshUploadLabel(btnUpload)
         val ibPrev = findViewById<ImageButton>(R.id.ibPrev)
         val ibNext = findViewById<ImageButton>(R.id.ibNext)
 
@@ -249,7 +255,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun pickVideo() {
         val token = prefs.getString("gh_token", "") ?: ""
-        if (token.isEmpty()) askTokenThen { openPicker() } else openPicker()
+        if (token.isEmpty()) askTokenThen { showRepoChooser { openPicker() } }
+        else showRepoChooser { openPicker() }
+    }
+
+    private fun refreshUploadLabel(btn: Button) {
+        btn.text = "Upload: $targetRepo"
+    }
+
+    /** Pilih tujuan upload: musikq / musikq01 / musikq02. */
+    private fun showRepoChooser(next: () -> Unit) {
+        val checked = REPO_CHOICES.indexOf(targetRepo).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Upload video ke repo mana?")
+            .setSingleChoiceItems(REPO_CHOICES.toTypedArray(), checked) { dialog, which ->
+                prefs.edit().putString("gh_repo", REPO_CHOICES[which]).apply()
+                refreshUploadLabel(findViewById(R.id.btnUpload))
+                dialog.dismiss()
+                next()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun openPicker() {
@@ -310,20 +336,21 @@ class MainActivity : AppCompatActivity() {
                 val display = queryDisplayName(uri)
                 val title = display.replace(Regex("\\.[^.]+$"), "").replace('_', ' ').trim()
                 var name = sanitizeName(display)
+                val repo = targetRepo
                 val token = prefs.getString("gh_token", "") ?: ""
                 val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
                 try {
-                    GitHubUploader.putFile("music/$name", "Upload video $name", b64, token, null)
+                    GitHubUploader.putFile(repo, "music/$name", "Upload video $name", b64, token, null)
                 } catch (e: IOException) {
                     if (e.message?.contains("HTTP 422") == true) {
                         name = name.replace(Regex("\\.mp4$"), "") + "-" + System.currentTimeMillis() + ".mp4"
-                        GitHubUploader.putFile("music/$name", "Upload video $name", b64, token, null)
+                        GitHubUploader.putFile(repo, "music/$name", "Upload video $name", b64, token, null)
                     } else throw e
                 }
-                val url = GITHUB_RAW_BASE + "music/" + name
-                GitHubUploader.addToPlaylist(token, title, "upload", url)
-                uploadedName = name
+                val url = "https://raw.githubusercontent.com/maden77/$repo/main/music/$name"
+                GitHubUploader.addToPlaylist(repo, token, title, "upload@$repo", url)
+                uploadedName = "$repo/$name"
             } catch (e: Exception) {
                 error = e.message ?: e.toString()
             }
